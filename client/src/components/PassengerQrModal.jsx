@@ -20,6 +20,7 @@ export default function PassengerQrModal({
   sourceLocation, 
   destLocation, 
   vehicleName, 
+  isDark = false,
   onClose 
 }) {
   const [copied, setCopied] = useState(false);
@@ -32,15 +33,16 @@ export default function PassengerQrModal({
 
   const port = window.location.port || '3000';
 
-  // Determine current hostname
+  // Determine current hostname & deployment mode
   const currentHost = window.location.hostname;
+  const isHttpsOrProd = window.location.protocol === 'https:' || (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PROD);
   const isAlreadyOnLanIp = currentHost !== 'localhost' && currentHost !== '127.0.0.1';
 
-  // Fetch local network IP from backend
+  // Fetch local network IP from backend (only needed in local dev)
   const fetchNetworkInfo = async () => {
     setIsDetecting(true);
     try {
-      if (isAlreadyOnLanIp) {
+      if (isHttpsOrProd || isAlreadyOnLanIp) {
         setDetectedIp(currentHost);
         setIsDetecting(false);
         return;
@@ -54,7 +56,7 @@ export default function PassengerQrModal({
         setAvailableInterfaces(response.data.allInterfaces);
       }
     } catch (err) {
-      setDetectedIp('172.18.103.14');
+      setDetectedIp(currentHost || 'localhost');
     } finally {
       setIsDetecting(false);
     }
@@ -65,9 +67,12 @@ export default function PassengerQrModal({
   }, []);
 
   const activeIp = customIp.trim() || detectedIp;
+  const baseOrigin = isHttpsOrProd && !customIp.trim()
+    ? window.location.origin
+    : `http://${activeIp}:${port}`;
 
   // Build target mobile URL
-  let mobileUrl = `http://${activeIp}:${port}/`;
+  let mobileUrl = `${baseOrigin}/`;
 
   if (syncRoute && sourceLocation?.lat && destLocation?.lat) {
     const params = new URLSearchParams({
@@ -81,7 +86,7 @@ export default function PassengerQrModal({
       vehicle: vehicleName || 'Tata Nexon EV',
       mode: 'passenger'
     });
-    mobileUrl = `http://${activeIp}:${port}/?${params.toString()}`;
+    mobileUrl = `${baseOrigin}/?${params.toString()}`;
   }
 
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(mobileUrl)}&margin=12&color=0f172a&bgcolor=ffffff`;
@@ -92,14 +97,24 @@ export default function PassengerQrModal({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const modalShell = isDark
+    ? 'bg-[#111827] border-[rgba(34,211,238,0.18)] text-[#e2e8f0]'
+    : 'bg-white border-surface-border text-ink';
+  const headerShell = isDark
+    ? 'bg-[#0b0f19] border-b border-[rgba(34,211,238,0.12)]'
+    : 'bg-white border-b border-surface-border';
+  const boxShell = isDark
+    ? 'bg-[#1a2035] border-[rgba(34,211,238,0.12)]'
+    : 'bg-surface-muted border-surface-border';
+
   return (
     <div 
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 font-sans z-[99999]"
     >
-      <div className="bg-white border border-surface-border rounded-2xl max-w-sm w-full max-h-[94vh] overflow-y-auto shadow-card-lg text-ink">
+      <div className={`border rounded-2xl max-w-sm w-full max-h-[94vh] overflow-y-auto shadow-card-lg ${modalShell}`}>
         
         {/* Header */}
-        <div className="sticky top-0 bg-white z-20 p-3.5 border-b border-surface-border flex items-center justify-between">
+        <div className={`sticky top-0 z-20 p-3.5 flex items-center justify-between ${headerShell}`}>
           <div className="flex items-center space-x-2 text-left">
             <div className="p-1.5 bg-primary/10 text-primary rounded-xl border border-primary/20 font-bold">
               <Smartphone className="w-4 h-4" />
@@ -122,7 +137,7 @@ export default function PassengerQrModal({
         <div className="p-4 space-y-3.5 flex flex-col items-center">
           
           {/* QR Code Container */}
-          <div className="p-2.5 bg-surface-muted rounded-2xl border border-surface-border shadow-card flex flex-col items-center relative group">
+          <div className={`p-2.5 rounded-2xl border shadow-card flex flex-col items-center relative group ${boxShell}`}>
             <img 
               src={qrImageUrl} 
               alt="Scan to open on phone" 
@@ -135,7 +150,7 @@ export default function PassengerQrModal({
           </div>
 
           {/* Wi-Fi & Network Indicator */}
-          <div className="w-full bg-surface-muted border border-surface-border rounded-xl p-3 text-left space-y-2">
+          <div className={`w-full border rounded-xl p-3 text-left space-y-2 ${boxShell}`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold">
                 <Wifi className="w-4 h-4 text-primary" />
@@ -214,7 +229,7 @@ export default function PassengerQrModal({
                 type="text" 
                 readOnly 
                 value={mobileUrl} 
-                className="flex-1 bg-surface-muted border border-surface-border rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-ink-secondary select-all focus:outline-none"
+                className={`flex-1 border rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-ink-secondary select-all focus:outline-none ${boxShell}`}
               />
               <button 
                 onClick={handleCopyLink}
@@ -228,8 +243,8 @@ export default function PassengerQrModal({
           </div>
 
           {/* Instructions */}
-          <div className="w-full text-left text-[11px] text-ink-secondary space-y-1 border-t border-surface-border pt-3">
-            <div className="font-bold text-ink">How to connect:</div>
+          <div className={`w-full text-left text-[11px] text-ink-secondary space-y-1 border-t pt-3 ${isDark ? 'border-[rgba(34,211,238,0.12)]' : 'border-surface-border'}`}>
+            <div className={`font-bold ${isDark ? 'text-[#e2e8f0]' : 'text-ink'}`}>How to connect:</div>
             <ol className="list-decimal list-inside space-y-0.5">
               <li>Connect your phone to the same Wi-Fi or phone hotspot.</li>
               <li>Open your phone's default Camera app.</li>
@@ -239,7 +254,11 @@ export default function PassengerQrModal({
 
           <button
             onClick={onClose}
-            className="w-full py-2 bg-surface-subtle hover:bg-slate-200 text-ink rounded-full text-xs font-semibold border border-surface-border cursor-pointer transition-colors"
+            className={`w-full py-2 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+              isDark
+                ? 'bg-[#1a2035] hover:bg-[#1e293b] text-[#e2e8f0] border-[rgba(34,211,238,0.15)]'
+                : 'bg-surface-subtle hover:bg-slate-200 text-ink border-surface-border'
+            }`}
           >
             Done
           </button>

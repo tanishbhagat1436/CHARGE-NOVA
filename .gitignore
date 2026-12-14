@@ -68,3 +68,9 @@ client/node_modules/.package-lock.json
 
 # Project exports and Gantt charts
 charge_nova_gantt_chart*
+
+# Vercel local state
+.vercel
+
+.vercel
+.env*
