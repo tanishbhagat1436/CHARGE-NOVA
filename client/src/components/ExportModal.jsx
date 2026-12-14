@@ -9,12 +9,26 @@ export default function ExportModal({
   destName,
   vehicleName,
   waypoints = [],
+  isDark = false,
   onClose
 }) {
   const [downloaded, setDownloaded] = useState(false);
   const [gpxDownloaded, setGpxDownloaded] = useState(false);
 
   if (!routeData) return null;
+
+  const modalShell = isDark
+    ? 'bg-[#111827] border-[rgba(34,211,238,0.18)] text-[#e2e8f0]'
+    : 'bg-white border-surface-border text-ink';
+  const headerShell = isDark
+    ? 'bg-[#0b0f19] border-b border-[rgba(34,211,238,0.12)]'
+    : 'bg-white border-b border-surface-border';
+  const cardShell = isDark
+    ? 'bg-[#1a2035] border-[rgba(34,211,238,0.12)] text-[#e2e8f0]'
+    : 'bg-surface-muted border-surface-border text-ink';
+  const actionBtn = isDark
+    ? 'bg-[#1a2035] hover:bg-[#1e293b] border-[rgba(34,211,238,0.15)] text-[#e2e8f0]'
+    : 'bg-white hover:bg-surface-subtle border-surface-border text-ink';
 
   // Handle GPX Download
   const handleDownloadGpx = () => {
@@ -56,10 +70,10 @@ export default function ExportModal({
     <div 
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 font-sans z-[99999]"
     >
-      <div className="bg-white border border-surface-border rounded-2xl max-w-md w-full overflow-hidden shadow-card-lg text-ink">
+      <div className={`border rounded-2xl max-w-md w-full overflow-hidden shadow-card-lg ${modalShell}`}>
         
         {/* Header */}
-        <div className="p-4 bg-white border-b border-surface-border flex items-center justify-between">
+        <div className={`p-4 flex items-center justify-between ${headerShell}`}>
           <div className="flex items-center space-x-2.5">
             <div className="p-2 bg-primary/10 text-primary rounded-xl border border-primary/20 font-bold">
               <Download className="w-4 h-4" />
@@ -81,12 +95,12 @@ export default function ExportModal({
         {/* Content Body */}
         <div className="p-4 space-y-3">
           
-          <div className="bg-surface-muted p-3.5 rounded-xl border border-surface-border space-y-1">
+          <div className={`p-3.5 rounded-xl border space-y-1 ${cardShell}`}>
             <div className="text-xs font-bold truncate">
               {sourceName} ➔ {destName}
             </div>
             <div className="text-[11px] text-ink-secondary">
-              Vehicle: <span className="font-semibold text-ink">{vehicleName}</span> • Distance: <span className="text-primary font-bold">{routeData.distanceKm} km</span>
+              Vehicle: <span className={`font-semibold ${isDark ? 'text-[#e2e8f0]' : 'text-ink'}`}>{vehicleName}</span> • Distance: <span className="text-primary font-bold">{routeData.distanceKm} km</span>
             </div>
             <div className="text-[10px] text-ink-tertiary">
               Recommended Halts: {stops.length} Fast Charging Stations
@@ -97,7 +111,7 @@ export default function ExportModal({
             {/* GPX Car Infotainment Button */}
             <button
               onClick={handleDownloadGpx}
-              className="w-full py-2.5 px-4 bg-white hover:bg-surface-subtle border border-surface-border text-ink rounded-xl text-xs font-semibold transition-all flex items-center justify-between shadow-card cursor-pointer"
+              className={`w-full py-2.5 px-4 border rounded-xl text-xs font-semibold transition-all flex items-center justify-between shadow-card cursor-pointer ${actionBtn}`}
             >
               <div className="flex items-center space-x-2.5">
                 <div className="p-1.5 bg-primary/10 text-primary rounded-lg">
@@ -116,7 +130,7 @@ export default function ExportModal({
             {/* Google Maps External Link */}
             <button
               onClick={handleOpenGoogleMaps}
-              className="w-full py-2.5 px-4 bg-white hover:bg-surface-subtle border border-surface-border text-ink rounded-xl text-xs font-semibold transition-all flex items-center justify-between shadow-card cursor-pointer"
+              className={`w-full py-2.5 px-4 border rounded-xl text-xs font-semibold transition-all flex items-center justify-between shadow-card cursor-pointer ${actionBtn}`}
             >
               <div className="flex items-center space-x-2.5">
                 <div className="p-1.5 bg-primary/10 text-primary rounded-lg">

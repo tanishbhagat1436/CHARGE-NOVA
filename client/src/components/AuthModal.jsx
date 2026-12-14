@@ -3,7 +3,7 @@ import { X, Lock, Mail, User, LogIn, UserPlus, Loader2, AlertCircle, CheckCircle
 import axios from 'axios';
 import { getApiBaseUrl } from '../services/apiConfig';
 
-export default function AuthModal({ onClose, onAuthSuccess }) {
+export default function AuthModal({ isDark = false, onClose, onAuthSuccess }) {
   const [activeTab, setActiveTab] = useState('login'); // 'login' or 'register'
   
   // Form Input State
@@ -73,20 +73,33 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
     }
   };
 
+  const modalShell = isDark
+    ? 'bg-[#111827] border-[rgba(34,211,238,0.18)] text-[#e2e8f0]'
+    : 'bg-white border-surface-border text-ink';
+  const headerShell = isDark
+    ? 'bg-[#0b0f19] border-b border-[rgba(34,211,238,0.12)]'
+    : 'bg-white border-b border-surface-border';
+  const tabBarShell = isDark
+    ? 'border-b border-[rgba(34,211,238,0.12)] bg-[#0b0f19]'
+    : 'border-b border-surface-border bg-surface-muted';
+  const inputCls = isDark
+    ? 'w-full bg-[#0b0f19] border border-[rgba(34,211,238,0.18)] rounded-lg px-3 py-2 text-xs text-[#e2e8f0] placeholder-[#64748b] focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary'
+    : 'w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary';
+
   return (
     <div 
       className="fixed inset-0 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm z-[99999] font-sans"
     >
-      <div className="bg-white border border-surface-border w-full max-w-md rounded-2xl shadow-card-lg overflow-hidden relative text-ink">
+      <div className={`border w-full max-w-md rounded-2xl shadow-card-lg overflow-hidden relative ${modalShell}`}>
         
         {/* Header Bar */}
-        <div className="p-4 border-b border-surface-border bg-white flex items-center justify-between">
+        <div className={`p-4 flex items-center justify-between ${headerShell}`}>
           <div className="flex items-center space-x-2.5">
             <div className="p-2 bg-primary/10 text-primary rounded-xl border border-primary/20">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-ink">
+              <h3 className={`font-bold text-base ${isDark ? 'text-[#e2e8f0]' : 'text-ink'}`}>
                 {activeTab === 'login' ? 'Sign In to Charge Nova' : 'Create Free Account'}
               </h3>
               <p className="text-[11px] text-ink-secondary">Access saved trips & EV analytics</p>
@@ -95,20 +108,20 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
 
           <button
             onClick={onClose}
-            className="p-1.5 text-ink-tertiary hover:text-ink hover:bg-surface-subtle rounded-full transition-colors cursor-pointer"
+            className={`p-1.5 rounded-full transition-colors cursor-pointer ${isDark ? 'text-[#94a3b8] hover:text-white hover:bg-white/10' : 'text-ink-tertiary hover:text-ink hover:bg-surface-subtle'}`}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex border-b border-surface-border bg-surface-muted text-xs font-bold">
+        <div className={`flex text-xs font-bold ${tabBarShell}`}>
           <button
             type="button"
             onClick={() => { setActiveTab('login'); setErrorMessage(''); }}
             className={`flex-1 py-2.5 text-center transition-all cursor-pointer border-b-2 flex items-center justify-center gap-1.5 ${
               activeTab === 'login'
-                ? 'text-primary border-primary bg-white'
+                ? isDark ? 'text-primary border-primary bg-[#111827]' : 'text-primary border-primary bg-white'
                 : 'text-ink-secondary border-transparent hover:text-ink'
             }`}
           >
@@ -121,7 +134,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
             onClick={() => { setActiveTab('register'); setErrorMessage(''); }}
             className={`flex-1 py-2.5 text-center transition-all cursor-pointer border-b-2 flex items-center justify-center gap-1.5 ${
               activeTab === 'register'
-                ? 'text-primary border-primary bg-white'
+                ? isDark ? 'text-primary border-primary bg-[#111827]' : 'text-primary border-primary bg-white'
                 : 'text-ink-secondary border-transparent hover:text-ink'
             }`}
           >
@@ -161,7 +174,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
                 placeholder="e.g. Tanish Bhagat"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                className={inputCls}
               />
             </div>
           )}
@@ -177,7 +190,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
               placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className={inputCls}
             />
           </div>
 
@@ -192,7 +205,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className={inputCls}
             />
           </div>
 
@@ -208,7 +221,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                className={inputCls}
               />
             </div>
           )}

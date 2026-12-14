@@ -32,11 +32,11 @@ export default function LandingPage({
   const [activeFlyout, setActiveFlyout] = useState(null); // 'corridors' | 'features' | 'fleet' | 'savings' | 'networks' | 'faq' | null
   const flyoutRef = useRef(null);
 
-  // Economic calculations
+  // Economic calculations (aligned with planner commercial DC fast-charging math)
   const petrolCost = Math.round((dist / 14) * petrol);
-  const evCost = Math.round((dist / 437) * 40.5 * 10);
+  const evCost = Math.round((dist / 6.2) * 18);
   const savings = Math.max(0, petrolCost - evCost);
-  const co2Kg = Math.round(dist * 0.165);
+  const co2Kg = Math.round(dist * 0.135 * 10) / 10;
   const savePct = petrolCost > 0 ? Math.round((savings / petrolCost) * 100) : 0;
 
   // Close flyouts on click outside

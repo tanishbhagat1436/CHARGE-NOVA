@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Clean Solid Primary Background -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#2563eb" />
+
+  <!-- Minimal CN Monogram (Top Left) -->
+  <text
+    x="10"
+    y="25.5"
+    fill="#ffffff"
+    font-family="Plus Jakarta Sans, Inter, system-ui, -apple-system, sans-serif"
+    font-size="16.5"
+    font-weight="800"
+    letter-spacing="-0.6"
+  >CN</text>
+
+  <!-- Minimal Charging Pin (Top Right) -->
+  <path
+    d="M46 8.5C40.5 8.5 36 12.9 36 18.3C36 24.5 43.3 31.3 45.3 33C45.7 33.35 46.3 33.35 46.7 33C48.7 31.3 56 24.5 56 18.3C56 12.9 51.5 8.5 46 8.5Z"
+    fill="#ffffff"
+  />
+  <!-- Energy Bolt Cutout inside Pin -->
+  <path
+    d="M47.4 12L41.8 19.3H45.6L44.5 25.2L50.2 17.9H46.4L47.4 12Z"
+    fill="#2563eb"
+  />
+
+  <!-- Subtle Charging Line -->
+  <path
+    d="M46 34V37.2C46 39 44.6 40.3 42.8 40.3H39.5"
+    stroke="#bfdbfe"
+    stroke-width="2"
+    stroke-linecap="round"
+  />
+
+  <!-- Minimal EV Car Silhouette (Bottom) -->
+  <path
+    d="M11.5 47.5C11.5 45.5 12.7 43.9 14.7 43.3L17.6 42.5L21.5 37C22.5 35.6 24 34.8 25.8 34.8H35.4C37.3 34.8 39 35.7 40.2 37.2L43.8 41.8L49.2 42.8C51.2 43.2 52.5 44.8 52.5 46.8V50C52.5 51.1 51.6 52 50.5 52H48.3C47.9 54.1 46.1 55.6 43.9 55.6C41.7 55.6 39.9 54.1 39.5 52H24.5C24.1 54.1 22.3 55.6 20.1 55.6C17.9 55.6 16.1 54.1 15.7 52H13.5C12.4 52 11.5 51.1 11.5 50V47.5Z"
+    fill="#ffffff"
+  />
+
+  <!-- Clean Window Cutout -->
+  <path
+    d="M23 37.6C23.6 36.8 24.5 36.4 25.5 36.4H34.7C35.8 36.4 36.9 37 37.6 37.8L40.4 41.5H20.3L23 37.6Z"
+    fill="#2563eb"
+  />
+
+  <!-- Minimal Wheels -->
+  <circle cx="20.1" cy="51.3" r="3.1" fill="#2563eb" />
+  <circle cx="20.1" cy="51.3" r="1.2" fill="#ffffff" />
+  <circle cx="43.9" cy="51.3" r="3.1" fill="#2563eb" />
+  <circle cx="43.9" cy="51.3" r="1.2" fill="#ffffff" />
+</svg>

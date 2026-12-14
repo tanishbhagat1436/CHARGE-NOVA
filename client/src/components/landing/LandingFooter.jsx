@@ -16,9 +16,11 @@ export default function LandingFooter({
 
           <div className="col-span-2 space-y-3">
             <div className="flex items-center space-x-2.5">
-              <div className="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shadow-xs">
-                <Zap className="w-4 h-4 fill-current" />
-              </div>
+              <img
+                src="/chargenova-logo.svg"
+                alt="Charge Nova Logo"
+                className="w-7 h-7 rounded-lg shadow-xs shrink-0"
+              />
               <span className="text-base font-bold text-ink">Charge Nova</span>
             </div>
             <p className="text-xs leading-relaxed max-w-sm">

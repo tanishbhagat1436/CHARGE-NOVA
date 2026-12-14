@@ -1,21 +1,28 @@
 import React, { useState } from 'react';
 import { ShieldAlert, X, PhoneCall, AlertTriangle, CheckCircle, Navigation } from 'lucide-react';
 
-export default function SosModal({ onClose }) {
+export default function SosModal({ isDark = false, onClose }) {
   const [sosSent, setSosSent] = useState(false);
 
   const handleDispatchSos = () => {
     setSosSent(true);
   };
 
+  const modalShell = isDark
+    ? 'bg-[#111827] border-[rgba(34,211,238,0.18)] text-[#e2e8f0]'
+    : 'bg-white border-surface-border text-ink';
+  const headerShell = isDark
+    ? 'bg-[#0b0f19] border-b border-[rgba(34,211,238,0.12)]'
+    : 'bg-white border-b border-surface-border';
+
   return (
     <div 
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 font-sans z-[99999]"
     >
-      <div className="bg-white border border-surface-border rounded-2xl max-w-sm w-full overflow-hidden shadow-card-lg text-ink">
+      <div className={`border rounded-2xl max-w-sm w-full overflow-hidden shadow-card-lg ${modalShell}`}>
         
         {/* Header */}
-        <div className="p-4 bg-white border-b border-surface-border flex items-center justify-between">
+        <div className={`p-4 flex items-center justify-between ${headerShell}`}>
           <div className="flex items-center space-x-2.5">
             <div className="p-2 bg-danger/10 text-danger rounded-xl border border-danger/20 font-bold">
               <ShieldAlert className="w-5 h-5" />
@@ -71,7 +78,11 @@ export default function SosModal({ onClose }) {
           <div className="pt-1">
             <button
               onClick={onClose}
-              className="w-full py-2 bg-white hover:bg-surface-subtle text-ink-secondary rounded-full text-xs font-semibold border border-surface-border cursor-pointer transition-colors"
+              className={`w-full py-2 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+                isDark
+                  ? 'bg-[#1a2035] hover:bg-[#1e293b] text-[#e2e8f0] border-[rgba(34,211,238,0.15)]'
+                  : 'bg-white hover:bg-surface-subtle text-ink-secondary border-surface-border'
+              }`}
             >
               Close Emergency Help
             </button>

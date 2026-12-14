@@ -77,6 +77,7 @@ export function ToastProvider({ children, isDark = false }) {
         style={{ zIndex: 99999 }}
       >
         {toasts.map(t => {
+          const darkActive = isDark || (typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
           const v = VARIANTS[t.variant] ?? VARIANTS.info;
           const { Icon } = v;
           return (
@@ -84,15 +85,16 @@ export function ToastProvider({ children, isDark = false }) {
               key={t.id}
               className={[
                 'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-card-lg',
-                'border border-surface-border min-w-[280px] max-w-md',
+                'border min-w-[280px] max-w-md',
+                darkActive ? 'border-[rgba(34,211,238,0.2)]' : 'border-surface-border',
                 'transition-all duration-300',
-                isDark ? v.dark : v.light,
+                darkActive ? v.dark : v.light,
                 t.out
                   ? 'opacity-0 translate-y-4 scale-95'
                   : 'opacity-100 translate-y-0 scale-100',
               ].join(' ')}
             >
-              <Icon className={`w-5 h-5 shrink-0 ${isDark ? v.iconDark : v.iconLight}`} />
+              <Icon className={`w-5 h-5 shrink-0 ${darkActive ? v.iconDark : v.iconLight}`} />
               <p className="text-sm font-medium flex-1">{t.message}</p>
               <button
                 onClick={() => dismiss(t.id)}

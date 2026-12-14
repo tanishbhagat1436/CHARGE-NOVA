@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Car, X, Plus, AlertCircle } from 'lucide-react';
 
-export default function CustomVehicleModal({ onAddVehicle, onClose }) {
+export default function CustomVehicleModal({ onAddVehicle, isDark = false, onClose }) {
   const [name, setName] = useState('');
   const [range, setRange] = useState('');
   const [battery, setBattery] = useState('');
@@ -27,14 +27,24 @@ export default function CustomVehicleModal({ onAddVehicle, onClose }) {
     onClose();
   };
 
+  const modalShell = isDark
+    ? 'bg-[#111827] border-[rgba(34,211,238,0.18)] text-[#e2e8f0]'
+    : 'bg-white border-surface-border text-ink';
+  const headerShell = isDark
+    ? 'bg-[#0b0f19] border-b border-[rgba(34,211,238,0.12)]'
+    : 'bg-white border-b border-surface-border';
+  const inputCls = isDark
+    ? 'w-full bg-[#0b0f19] border border-[rgba(34,211,238,0.18)] rounded-lg px-3 py-2 text-xs text-[#e2e8f0] placeholder-[#64748b] focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary'
+    : 'w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary';
+
   return (
     <div 
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 font-sans z-[99999]"
     >
-      <div className="bg-white border border-surface-border rounded-2xl max-w-sm w-full overflow-hidden shadow-card-lg text-ink">
+      <div className={`border rounded-2xl max-w-sm w-full overflow-hidden shadow-card-lg ${modalShell}`}>
         
         {/* Header */}
-        <div className="p-4 bg-white border-b border-surface-border flex items-center justify-between">
+        <div className={`p-4 flex items-center justify-between ${headerShell}`}>
           <div className="flex items-center space-x-2.5">
             <div className="p-2 bg-primary/10 text-primary rounded-xl border border-primary/20 font-bold">
               <Car className="w-4 h-4" />
@@ -69,7 +79,7 @@ export default function CustomVehicleModal({ onAddVehicle, onClose }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Audi e-tron GT / Custom EV"
-              className="w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className={inputCls}
             />
           </div>
 
@@ -81,7 +91,7 @@ export default function CustomVehicleModal({ onAddVehicle, onClose }) {
                 value={range}
                 onChange={(e) => setRange(e.target.value)}
                 placeholder="400"
-                className="w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                className={inputCls}
               />
             </div>
 
@@ -92,7 +102,7 @@ export default function CustomVehicleModal({ onAddVehicle, onClose }) {
                 value={battery}
                 onChange={(e) => setBattery(e.target.value)}
                 placeholder="50"
-                className="w-full bg-white border border-surface-border rounded-lg px-3 py-2 text-xs text-ink placeholder-ink-tertiary focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                className={inputCls}
               />
             </div>
           </div>

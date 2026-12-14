@@ -36,9 +36,11 @@ export default function LandingHeader({
           }}
           className="flex items-center space-x-3 shrink-0 cursor-pointer text-left group"
         >
-          <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-            <Zap className="w-5 h-5 fill-current" />
-          </div>
+          <img
+            src="/chargenova-logo.svg"
+            alt="Charge Nova Logo"
+            className="w-9 h-9 rounded-xl shadow-xs group-hover:scale-105 transition-transform shrink-0"
+          />
           <div>
             <div className="text-base font-bold tracking-tight text-ink leading-tight">
               Charge Nova
