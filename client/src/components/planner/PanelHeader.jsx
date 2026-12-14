@@ -30,14 +30,13 @@ export default function PanelHeader({
             <span>Map</span>
           </button>
         )}
-        <div className="flex items-center space-x-2 cursor-pointer" onClick={onReturnToLanding}>
-          <div className="p-2 bg-primary text-white rounded-xl shadow-card font-bold">
-            <Zap className="w-4 h-4 fill-current" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold tracking-tight">Charge Nova</h1>
-            <p className="text-[10px] text-ink-secondary font-medium">EV Highway Directions</p>
-          </div>
+        <div className="flex items-center space-x-2.5 cursor-pointer" onClick={onReturnToLanding}>
+          <img
+            src="/chargenova-logo.svg"
+            alt="Charge Nova Logo"
+            className="w-8 h-8 object-contain rounded-lg shrink-0 shadow-card"
+          />
+          <h1 className="text-base font-bold tracking-tight">Charge Nova</h1>
         </div>
       </div>
       

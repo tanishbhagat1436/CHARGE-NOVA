@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 
 import LandingPage from './components/LandingPage';
@@ -21,6 +21,7 @@ import CustomVehicleModal from './components/CustomVehicleModal';
 import PassengerQrModal from './components/PassengerQrModal';
 import NovaAiAssistant from './components/NovaAiAssistant';
 import BatterySocBar from './components/BatterySocBar';
+import { MapZoomControls, MapLayersControl } from './components/MapControlsOverlay';
 import { ToastProvider, useToast } from './components/Toast';
 
 import { getRouteFromOSRM } from './services/osrmService';
@@ -104,26 +105,58 @@ const activeTurnIcon = L.divIcon({
   iconAnchor: [14, 14],
 });
 
-// Smooth Camera Follow Controller
-function MapBoundsController({ bounds, center, zoom, carCoords, autoFollowCar, isNavigating }) {
+// Smooth Camera Follow Controller (split into focused effects so state updates never cancel fitBounds)
+function MapBoundsController({ bounds, center, zoom, carCoords, autoFollowCar, isNavigating, isSidebarCollapsed }) {
   const map = useMap();
+  const isNavigatingRef = useRef(isNavigating);
+  isNavigatingRef.current = isNavigating;
 
   useEffect(() => {
     map.invalidateSize();
   }, [map]);
-  
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      map.invalidateSize({ animate: true });
+    }, 320);
+    return () => clearTimeout(t);
+  }, [isSidebarCollapsed, map]);
+
+  useEffect(() => {
+    if (bounds && bounds.isValid() && !isNavigatingRef.current) {
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [60, 60], maxZoom: 13, animate: true, duration: 0.7 });
+    }
+  }, [bounds, map]);
+
+  useEffect(() => {
+    if (center && !isNavigatingRef.current) {
+      map.flyTo(center, zoom, { duration: 0.7 });
+    }
+  }, [center, zoom, map]);
+
   useEffect(() => {
     if (isNavigating && autoFollowCar && carCoords) {
       map.panTo(carCoords, { animate: true, duration: 0.4 });
-    } else if (bounds && bounds.isValid() && !isNavigating) {
-      map.fitBounds(bounds, { padding: [60, 60], maxZoom: 13, animate: true, duration: 1.2 });
-    } else if (center && !isNavigating) {
-      map.flyTo(center, zoom, { duration: 1.2 });
     }
-  }, [bounds, center, zoom, carCoords, autoFollowCar, isNavigating, map]);
+  }, [carCoords, autoFollowCar, isNavigating, map]);
 
   return null;
 }
+
+// Unrounded Haversine distance (km) for accurate simulator & GPS telemetry
+const calculateExactKm = (lat1, lon1, lat2, lon2) => {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
 
 // Calculate minimum perpendicular distance from a point to a polyline in meters
 const getDistanceToRouteMeters = (carPoint, polyline) => {
@@ -242,12 +275,17 @@ function AppContent() {
   const [selectedNetwork, setSelectedNetwork] = useState('All Networks');
   const [userGpsLocation, setUserGpsLocation] = useState(null);
 
-  // Live Navigation Active State
+  // Live Navigation Active State & Refs for GPS watcher
   const [isNavigating, setIsNavigating] = useState(false);
+  const isNavigatingRef = useRef(false);
+  const navModeRef = useRef('simulator');
+  const activeViewRef = useRef(activeView);
+  activeViewRef.current = activeView;
 
   // Real-Time Hardware Device GPS Motion Watcher State
   const [liveDeviceCoords, setLiveDeviceCoords] = useState(null);
   const [realTimeDistanceKm, setRealTimeDistanceKm] = useState(0);
+  const lastHaltCalcKeyRef = useRef('');
   const [liveGpsSpeed, setLiveGpsSpeed] = useState(0);
   const [liveGpsHeading, setLiveGpsHeading] = useState(0);
   const prevGpsPosRef = useRef(null);
@@ -298,15 +336,15 @@ function AppContent() {
   const [showCustomVehicleModal, setShowCustomVehicleModal] = useState(false);
   const [showPassengerQrModal, setShowPassengerQrModal] = useState(false);
 
-  // Map Controls & Dark Mode
+  // Map Controls & Dark Mode (independent from map style so map never goes blank)
   const [mapCenter, setMapCenter] = useState([20.5937, 78.9629]);
   const [mapZoom, setMapZoom] = useState(5);
   const [mapBounds, setMapBounds] = useState(null);
-  const [activeTile, setActiveTile] = useState('osm');
+  const [mapStyle, setMapStyle] = useState('default'); // 'default' | 'satellite' | 'terrain' | 'minimal'
+  const [isDark, setIsDark] = useState(false);
   const [is3dTilted, setIs3dTilted] = useState(false);
   const [autoFollowCar, setAutoFollowCar] = useState(true);
-
-  const isDark = activeTile === 'dark';
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Mobile View Switching ('map' | 'plan')
   const [mobileView, setMobileView] = useState(() => {
@@ -337,7 +375,12 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Real-Time GPS Motion Watcher
+  // Real-Time GPS Motion Watcher (only accumulates distance when GPS navigation is actively running)
+  useEffect(() => {
+    isNavigatingRef.current = isNavigating;
+    navModeRef.current = navMode;
+  }, [isNavigating, navMode]);
+
   useEffect(() => {
     let watchId = null;
 
@@ -348,6 +391,11 @@ function AppContent() {
           const newCoords = [latitude, longitude];
           setLiveDeviceCoords(newCoords);
 
+          if (!isNavigatingRef.current || navModeRef.current !== 'gps') {
+            prevGpsPosRef.current = newCoords;
+            return;
+          }
+
           const speedKmH = speed ? Math.round(speed * 3.6) : 0;
           setLiveGpsSpeed(speedKmH);
 
@@ -355,7 +403,7 @@ function AppContent() {
           setActiveSpeedCamera(camAlert);
 
           if (prevGpsPosRef.current) {
-            const deltaKm = calculateDistanceKm(
+            const deltaKm = calculateExactKm(
               prevGpsPosRef.current[0],
               prevGpsPosRef.current[1],
               latitude,
@@ -454,16 +502,59 @@ function AppContent() {
       setTotalChargeTimeMins(haltResults.totalChargeTimeMins);
       setBatteryProfile(haltResults.batteryProfile);
       setTrafficData(liveTrafficInfo);
+      lastHaltCalcKeyRef.current = `${osrmResult.distanceKm}-${osrmResult.coordinates?.length || 0}-${currentRange}-${minSocBuffer}-${selectedVehicle.id}-${selectedPlug}-${acMode}-${ambientTemp}-${currentNetwork}`;
 
-      toast.success(`Route calculated: ${osrmResult.distanceKm} km with ${haltResults.recommendedStops.length} halt(s)`);
+      if (activeViewRef.current === 'planner') {
+        toast.success(`Route calculated: ${osrmResult.distanceKm} km with ${haltResults.recommendedStops.length} halt(s)`);
+      }
       setMobileView('map');
     } catch (error) {
       console.error('Route calculation error:', error);
-      toast.error('Failed to calculate route: ' + error.message);
+      if (activeViewRef.current === 'planner') {
+        toast.error('Failed to calculate route: ' + error.message);
+      }
     } finally {
       setIsLoading(false);
     }
   };
+
+  // Automatically recalculate charging stops when range, buffer, vehicle, climate, or CPO changes
+  useEffect(() => {
+    if (!routeData?.coordinates?.length) return;
+    const calcKey = `${routeData.distanceKm}-${routeData.coordinates.length}-${currentRange}-${minSocBuffer}-${selectedVehicle.id}-${selectedPlug}-${acMode}-${ambientTemp}-${selectedNetwork}`;
+    if (lastHaltCalcKeyRef.current === calcKey) return;
+
+    let cancelled = false;
+
+    const timer = setTimeout(async () => {
+      try {
+        const haltResults = await calculateSmartHalts({
+          coordinates: routeData.coordinates,
+          totalDistanceKm: routeData.distanceKm,
+          vehicle: selectedVehicle,
+          currentRangeKm: currentRange,
+          minSocBufferPercent: minSocBuffer,
+          preferredPlug: selectedPlug,
+          acMode,
+          ambientTemp,
+          preferredNetwork: selectedNetwork
+        });
+        if (!cancelled) {
+          lastHaltCalcKeyRef.current = calcKey;
+          setStops(haltResults.recommendedStops);
+          setTotalChargeTimeMins(haltResults.totalChargeTimeMins);
+          setBatteryProfile(haltResults.batteryProfile);
+        }
+      } catch (err) {
+        console.warn('Auto-recalculate halts notice:', err);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [routeData, currentRange, minSocBuffer, selectedVehicle, selectedPlug, acMode, ambientTemp, selectedNetwork]);
 
   // Initial Geolocation & Route Calculation
   useEffect(() => {
@@ -565,7 +656,7 @@ function AppContent() {
         const p1 = coords[prevIdx];
         const p2 = coords[nextIdx];
 
-        const segmentKm = calculateDistanceKm(p1[0], p1[1], p2[0], p2[1]);
+        const segmentKm = calculateExactKm(p1[0], p1[1], p2[0], p2[1]);
         setSimDistanceKm((prev) => Math.round((prev + segmentKm) * 100) / 100);
 
         const dy = p2[0] - p1[0];
@@ -600,7 +691,11 @@ function AppContent() {
   const currentHeadingValue = isNavigating ? (isVirtualSim ? simHeading : liveGpsHeading) : 0;
 
   const consumedSocPercent = (distanceDrivenKm / selectedVehicle.range) * 100;
-  const currentSoc = Math.max(0, Math.round(((currentRange / selectedVehicle.range) * 100) - consumedSocPercent));
+  const linearSoc = Math.max(0, Math.round(((currentRange / selectedVehicle.range) * 100) - consumedSocPercent));
+  const profileSoc = isVirtualSim && distanceDrivenKm > 0 && batteryProfile?.[simCoordIndex]
+    ? batteryProfile[simCoordIndex].soc
+    : null;
+  const currentSoc = profileSoc !== null ? profileSoc : linearSoc;
 
   useEffect(() => {
     if (routeData && routeData.steps && routeData.steps.length > 0) {
@@ -709,7 +804,7 @@ function AppContent() {
     ? Math.max(0, Math.round((nextNavStep.cumulativeKm - distanceDrivenKm) * 10) / 10)
     : 0;
 
-  const nextChargingStop = stops.find(st => st.distanceFromStartKm > distanceDrivenKm) || stops[0];
+  const nextChargingStop = stops.find(st => st.distanceFromStartKm > distanceDrivenKm) || null;
   const distToNextCharger = nextChargingStop ? Math.max(0, Math.round(nextChargingStop.distanceFromStartKm - distanceDrivenKm)) : null;
 
   const handleSelectTurnStep = (step) => {
@@ -768,14 +863,17 @@ function AppContent() {
     <div className={`flex h-screen w-screen overflow-hidden font-sans fixed inset-0 ${isDark ? 'bg-[#0b0f19] text-[#e2e8f0]' : 'bg-surface-muted text-ink'}`}>
       
       {/* SIDEBAR INPUT PANEL */}
-      {/* On desktop (md:): fixed sidebar */}
+      {/* On desktop (md:): collapses cleanly to 0px so map expands to full width */}
       {/* On mobile (<md): clean slide-over when mobileView === 'plan' */}
       <div className={`
         ${mobileView === 'plan' ? 'fixed inset-0 z-50 flex flex-col' : 'hidden'}
-        md:static md:flex md:z-20 md:w-[380px] shrink-0 h-full
+        ${isSidebarCollapsed ? 'md:block md:w-0 md:overflow-visible' : 'md:static md:flex md:z-20 md:w-[380px]'}
+        shrink-0 h-full transition-all duration-300
       `}>
         <InputPanel
           onCloseMobilePlan={() => setMobileView('map')}
+          isCollapsed={isSidebarCollapsed}
+          setIsCollapsed={setIsSidebarCollapsed}
           onPlanRoute={() => {
             handlePlanRoute();
             setMobileView('map');
@@ -840,36 +938,55 @@ function AppContent() {
       {/* MAIN MAP CONTAINER */}
       <main className="flex-1 h-full relative overflow-hidden">
         
-        {/* Top Control Menu Bar */}
-        <MapToolbar
-          showNavBanner={showNavBanner}
-          setShowNavBanner={setShowNavBanner}
-          showSummaryCard={showSummaryCard}
-          setShowSummaryCard={setShowSummaryCard}
-          showTrafficLegend={showTrafficLegend}
-          setShowTrafficLegend={setShowTrafficLegend}
-          showBottomDashboard={showBottomDashboard}
-          setShowBottomDashboard={setShowBottomDashboard}
-          activeTile={activeTile}
-          setActiveTile={setActiveTile}
-          userGpsLocation={userGpsLocation}
-          onRecenterUser={() => {
-            if (userGpsLocation) {
-              setMapCenter([userGpsLocation.lat, userGpsLocation.lng]);
-              setMapZoom(14);
-            }
-          }}
-          onResetBounds={handleExitLiveNavigation}
+        {/* Top Map HUD Row: single compact row on mobile, centered on desktop when collapsed */}
+        <div
+          className={`absolute top-2.5 md:top-3 left-2.5 right-2.5 md:left-3 md:right-3 pointer-events-none flex flex-nowrap md:flex-wrap items-center gap-1.5 md:gap-2 transition-all duration-300 ${
+            isSidebarCollapsed ? 'justify-between md:justify-center md:pl-28' : 'justify-between md:justify-end'
+          }`}
+          style={{ zIndex: 9994 }}
+        >
+          <BatterySocBar soc={currentSoc} isDark={isDark} />
+
+          <MapToolbar
+            showNavBanner={showNavBanner}
+            onToggleNavBanner={() => setShowNavBanner((prev) => !prev)}
+            showSummaryCard={showSummaryCard}
+            onToggleSummaryCard={() => {
+              setShowSummaryCard((prev) => {
+                const next = !prev;
+                if (next) setShowTrafficLegend(false);
+                return next;
+              });
+            }}
+            showTrafficLegend={showTrafficLegend}
+            onToggleTrafficLegend={() => {
+              setShowTrafficLegend((prev) => {
+                const next = !prev;
+                if (next) setShowSummaryCard(false);
+                return next;
+              });
+            }}
+            showBottomDashboard={showBottomDashboard}
+            setShowBottomDashboard={setShowBottomDashboard}
+            isDark={isDark}
+            onToggleDark={() => setIsDark((prev) => !prev)}
+            onOpenSosModal={() => setShowSosModal(true)}
+            onOpenLandingPage={() => setActiveView('landing')}
+            onOpenMobilePlan={() => setMobileView('plan')}
+          />
+        </div>
+
+        {/* Google Maps-style Bottom-Left Map Layers Switcher */}
+        <MapLayersControl
+          mapStyle={mapStyle}
+          setMapStyle={setMapStyle}
+          showTraffic={showTraffic}
+          setShowTraffic={setShowTraffic}
           is3dTilted={is3dTilted}
           setIs3dTilted={setIs3dTilted}
-          onOpenSosModal={() => setShowSosModal(true)}
-          onOpenLandingPage={() => setActiveView('landing')}
-          hasRoute={Boolean(routeData)}
-          onOpenMobilePlan={() => setMobileView('plan')}
+          isDark={isDark}
+          hasBottomBar={Boolean(showBottomDashboard && routeData)}
         />
-
-        {/* Persistent Battery SOC Bar */}
-        <BatterySocBar soc={currentSoc} isDark={isDark} />
 
         {/* Speed Camera Alert */}
         {activeSpeedCamera && <SpeedAlert camera={activeSpeedCamera} />}
@@ -944,6 +1061,8 @@ function AppContent() {
             totalDelayMins={trafficData.totalDelayMins}
             showTraffic={showTraffic}
             setShowTraffic={setShowTraffic}
+            isLiveTraffic={Boolean(trafficData.isLiveTraffic)}
+            authError={Boolean(trafficData.authError)}
             isDark={isDark}
             onClose={() => setShowTrafficLegend(false)}
           />
@@ -988,11 +1107,17 @@ function AppContent() {
           />
         )}
 
-        {/* Leaflet Map Canvas */}
+        {/* Leaflet Map Canvas with Smooth Panning, Fractional Zoom & Multi-View Layers */}
         <MapContainer
           center={mapCenter}
           zoom={mapZoom}
           zoomControl={false}
+          wheelPxPerZoomLevel={80}
+          zoomSnap={0.5}
+          zoomDelta={0.5}
+          inertia={true}
+          inertiaDeceleration={2500}
+          easeLinearity={0.25}
           className={`w-full h-full transition-all duration-500 ${is3dTilted ? '[transform:rotateX(35deg)_scale(1.05)]' : ''}`}
         >
           <MapBoundsController
@@ -1002,19 +1127,62 @@ function AppContent() {
             carCoords={currentCarCoords}
             autoFollowCar={autoFollowCar}
             isNavigating={isNavigating}
+            isSidebarCollapsed={isSidebarCollapsed}
           />
 
-          {/* Tile Layer */}
-          {activeTile === 'dark' ? (
+          <MapZoomControls
+            routeBounds={mapBounds}
+            userGpsLocation={userGpsLocation}
+            isDark={isDark}
+            hasBottomBar={Boolean(showBottomDashboard && routeData)}
+          />
+
+          {/* Base Map View Layer (stays stable regardless of Day/Night UI mode) */}
+          {mapStyle === 'satellite' ? (
+            <>
+              <TileLayer
+                key="tile-satellite"
+                attribution='&copy; Esri &mdash; World Imagery'
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                zIndex={1}
+              />
+              <TileLayer
+                key="tile-satellite-labels"
+                attribution='&copy; Esri'
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+                zIndex={2}
+              />
+            </>
+          ) : mapStyle === 'terrain' ? (
             <TileLayer
+              key="tile-terrain"
+              attribution='&copy; Esri &mdash; World Topo Map'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+              zIndex={1}
+            />
+          ) : mapStyle === 'minimal' ? (
+            <TileLayer
+              key="tile-minimal"
               attribution='&copy; <a href="https://carto.com/attributions">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+              url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
               subdomains={['a', 'b', 'c', 'd']}
+              zIndex={1}
             />
           ) : (
             <TileLayer
+              key="tile-default-osm"
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              zIndex={1}
+            />
+          )}
+
+          {/* Real-Time TomTom Live Traffic Flow Map Tile Overlay (Green / Yellow / Red roads) */}
+          {showTraffic && import.meta.env.VITE_TOMTOM_API_KEY && (
+            <TileLayer
+              url={`https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${import.meta.env.VITE_TOMTOM_API_KEY}`}
+              opacity={0.85}
+              zIndex={10}
             />
           )}
 
@@ -1027,33 +1195,57 @@ function AppContent() {
                 weight: isDark ? 8 : 6, 
                 opacity: 0.95 
               }}
-            />
+            >
+              <Tooltip sticky direction="top" opacity={0.95}>
+                <span className="font-sans text-xs font-bold">🔵 Clean Traffic</span>
+              </Tooltip>
+            </Polyline>
           )}
 
           {/* TomTom Traffic Segments */}
-          {showTraffic && trafficData.segments.map((segment) => (
-            <React.Fragment key={segment.id}>
-              <Polyline
-                positions={segment.coordinates}
-                pathOptions={{ color: segment.color, weight: 12, opacity: 0.25 }}
-              />
-              <Polyline
-                positions={segment.coordinates}
-                pathOptions={{ color: segment.color, weight: 8, opacity: 0.95 }}
-              >
-                <Popup>
-                  <div className="font-sans text-xs p-1">
-                    <div className="font-bold">{segment.label}</div>
-                    {segment.delayMins > 0 ? (
-                      <div className="text-warning font-bold mt-0.5">+{segment.delayMins} min delay</div>
-                    ) : (
-                      <div className="text-primary font-bold mt-0.5">Clear flowing road</div>
-                    )}
-                  </div>
-                </Popup>
-              </Polyline>
-            </React.Fragment>
-          ))}
+          {showTraffic && trafficData.segments.map((segment) => {
+            const hoverTitle =
+              segment.status === 'heavy'
+                ? '🔴 Heavy Traffic'
+                : segment.status === 'moderate'
+                ? '🟡 Slow Traffic'
+                : '🔵 Clean Traffic';
+
+            return (
+              <React.Fragment key={segment.id}>
+                <Polyline
+                  positions={segment.coordinates}
+                  interactive={false}
+                  pathOptions={{ color: segment.color, weight: 12, opacity: 0.25 }}
+                />
+                <Polyline
+                  positions={segment.coordinates}
+                  pathOptions={{ color: segment.color, weight: 8, opacity: 0.95 }}
+                >
+                  <Tooltip sticky direction="top" opacity={0.95}>
+                    <div className="font-sans text-xs">
+                      <div className="font-bold">{hoverTitle}</div>
+                      <div className="text-[11px] opacity-85">
+                        {segment.delayMins > 0
+                          ? `+${segment.delayMins} min delay`
+                          : segment.label.match(/\(([^)]+)\)/)?.[1] || 'Clear flowing road'}
+                      </div>
+                    </div>
+                  </Tooltip>
+                  <Popup>
+                    <div className="font-sans text-xs p-1">
+                      <div className="font-bold">{segment.label}</div>
+                      {segment.delayMins > 0 ? (
+                        <div className="text-warning font-bold mt-0.5">+{segment.delayMins} min delay</div>
+                      ) : (
+                        <div className="text-primary font-bold mt-0.5">Clean Traffic — Clear flowing road</div>
+                      )}
+                    </div>
+                  </Popup>
+                </Polyline>
+              </React.Fragment>
+            );
+          })}
 
           {/* Origin Marker */}
           {sourceLocation && (
@@ -1154,7 +1346,7 @@ function AppContent() {
 
         </MapContainer>
 
-        {/* Nova AI Assistant */}
+        {/* Nova AI Assistant (auto-closes right drawers when opened so cards never overlap) */}
         <NovaAiAssistant
           vehicle={selectedVehicle}
           currentSoc={currentSoc}
@@ -1165,6 +1357,14 @@ function AppContent() {
           trafficData={trafficData}
           sourceLocation={sourceLocation}
           destLocation={destLocation}
+          isDark={isDark}
+          hasBottomBar={Boolean(showBottomDashboard && routeData)}
+          onOpenChange={(opened) => {
+            if (opened) {
+              setShowTrafficLegend(false);
+              setShowSummaryCard(false);
+            }
+          }}
         />
 
       </main>
@@ -1187,17 +1387,19 @@ function AppContent() {
           destName={destLocation?.displayName || 'Destination'}
           vehicleName={selectedVehicle.name}
           waypoints={waypoints}
+          isDark={isDark}
           onClose={() => setShowExportModal(false)}
         />
       )}
 
       {/* SOS Modal */}
-      {showSosModal && <SosModal onClose={() => setShowSosModal(false)} />}
+      {showSosModal && <SosModal isDark={isDark} onClose={() => setShowSosModal(false)} />}
 
       {/* Battery Health Modal */}
       {showBatteryHealthModal && (
         <BatteryHealthModal
           vehicle={selectedVehicle}
+          isDark={isDark}
           onClose={() => setShowBatteryHealthModal(false)}
         />
       )}
@@ -1205,6 +1407,7 @@ function AppContent() {
       {/* Custom Vehicle Modal */}
       {showCustomVehicleModal && (
         <CustomVehicleModal
+          isDark={isDark}
           onAddVehicle={(newVeh) => {
             setEvPresetsList([newVeh, ...evPresetsList]);
             setSelectedVehicle(newVeh);
@@ -1221,6 +1424,7 @@ function AppContent() {
           sourceLocation={sourceLocation}
           destLocation={destLocation}
           vehicleName={selectedVehicle.name}
+          isDark={isDark}
           onClose={() => setShowPassengerQrModal(false)}
         />
       )}
@@ -1228,6 +1432,7 @@ function AppContent() {
       {/* Auth Modal */}
       {showAuthModal && (
         <AuthModal
+          isDark={isDark}
           onClose={() => setShowAuthModal(false)}
           onAuthSuccess={handleAuthSuccess}
         />

@@ -6,20 +6,15 @@ import {
 } from 'lucide-react';
 
 export default function MapToolbar({
-  showNavBanner, setShowNavBanner,
-  showSummaryCard, setShowSummaryCard,
-  showTrafficLegend, setShowTrafficLegend,
+  showNavBanner, onToggleNavBanner,
+  showSummaryCard, onToggleSummaryCard,
+  showTrafficLegend, onToggleTrafficLegend,
   showBottomDashboard, setShowBottomDashboard,
-  activeTile, setActiveTile,
-  userGpsLocation, onRecenterUser,
-  onResetBounds,
-  is3dTilted, setIs3dTilted,
+  isDark = false, onToggleDark,
   onOpenSosModal,
   onOpenLandingPage,
-  hasRoute,
   onOpenMobilePlan,
 }) {
-  const isDark = activeTile === 'dark';
 
   /* ── Shell surface ── */
   const shell = isDark
@@ -54,11 +49,8 @@ export default function MapToolbar({
   }`;
 
   return (
-    <div
-      className="fixed top-3 left-3 right-3 md:left-auto md:right-4 font-sans animate-slide-down flex justify-end pointer-events-none"
-      style={{ zIndex: 9999 }}
-    >
-      <div className={`pointer-events-auto p-1.5 rounded-full flex items-center space-x-1 overflow-x-auto max-w-full scrollbar-none flex-nowrap ${shell}`}>
+    <div className="font-sans animate-slide-down flex justify-end pointer-events-none min-w-0 max-w-full">
+      <div className={`pointer-events-auto p-1 sm:p-1.5 rounded-full flex items-center space-x-0.5 sm:space-x-1 overflow-x-auto max-w-full scrollbar-none flex-nowrap ${shell}`}>
 
         {/* Mobile Plan / Edit Route Button */}
         {onOpenMobilePlan && (
@@ -95,7 +87,7 @@ export default function MapToolbar({
 
         {/* Turns */}
         <button
-          onClick={() => setShowNavBanner(!showNavBanner)}
+          onClick={onToggleNavBanner}
           className={btn(showNavBanner, activeBlue, ghostBtn)}
         >
           <Compass className={`w-3.5 h-3.5 ${showNavBanner ? (isDark ? 'text-[#38bdf8]' : 'text-primary') : ''}`} />
@@ -104,7 +96,7 @@ export default function MapToolbar({
 
         {/* Trip Details */}
         <button
-          onClick={() => setShowSummaryCard(!showSummaryCard)}
+          onClick={onToggleSummaryCard}
           className={btn(showSummaryCard, activeBlue, ghostBtn)}
         >
           <BarChart3 className={`w-3.5 h-3.5 ${showSummaryCard ? (isDark ? 'text-[#38bdf8]' : 'text-primary') : ''}`} />
@@ -113,57 +105,36 @@ export default function MapToolbar({
 
         {/* Traffic */}
         <button
-          onClick={() => setShowTrafficLegend(!showTrafficLegend)}
+          onClick={onToggleTrafficLegend}
           className={btn(showTrafficLegend, activeAmber, ghostBtn)}
         >
           <Activity className={`w-3.5 h-3.5 ${showTrafficLegend ? 'text-warning' : ''}`} />
           <span>Traffic</span>
         </button>
 
-        {/* Battery panel */}
+        {/* Drive / Battery bar */}
         <button
           onClick={() => setShowBottomDashboard(!showBottomDashboard)}
           className={btn(showBottomDashboard, activeGreen, ghostBtn)}
         >
           <BatteryCharging className={`w-3.5 h-3.5 ${showBottomDashboard ? 'text-success' : ''}`} />
-          <span>Battery</span>
+          <span>Drive</span>
         </button>
-
-        {/* 3D Tilt */}
-        <button
-          onClick={() => setIs3dTilted(!is3dTilted)}
-          className={btn(is3dTilted, activeBlue, ghostBtn)}
-          title="Toggle 3D Perspective"
-        >
-          <Box className="w-3.5 h-3.5" />
-          <span>3D</span>
-        </button>
-
-        {/* GPS recenter */}
-        {userGpsLocation && (
-          <button
-            onClick={onRecenterUser}
-            className={iconBtn(false)}
-            title="Fly to GPS Location"
-          >
-            <Crosshair className="w-4 h-4" />
-          </button>
-        )}
 
         {/* Day / Night switcher */}
         <button
-          onClick={() => setActiveTile(isDark ? 'osm' : 'dark')}
-          className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
+          onClick={onToggleDark}
+          className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer shrink-0 ${
             isDark
               ? 'bg-[#22d3ee]/15 text-[#22d3ee] border-[#22d3ee]/25'
               : 'bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100'
           }`}
-          title="Switch Day / Night HUD"
+          title="Switch Day / Night UI Theme"
         >
           {isDark ? (
             <>
               <Moon className="w-3.5 h-3.5 fill-current" />
-              <span>Night HUD</span>
+              <span>Night</span>
             </>
           ) : (
             <>
@@ -171,15 +142,6 @@ export default function MapToolbar({
               <span>Day</span>
             </>
           )}
-        </button>
-
-        {/* Reset bounds */}
-        <button
-          onClick={onResetBounds}
-          className={iconBtn(false)}
-          title="Reset Map View"
-        >
-          <RotateCcw className="w-4 h-4" />
         </button>
 
       </div>

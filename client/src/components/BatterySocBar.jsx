@@ -58,19 +58,19 @@ export default function BatterySocBar({ soc = 100, isDark = false }) {
 
   return (
     <div
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-[9990] flex items-center gap-2 px-3 py-1.5 rounded-full shadow-card-md"
+      className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-card-md shrink-0"
       style={containerStyle}
       title={`Battery State of Charge: ${soc}%`}
     >
       {/* Icon */}
       <Icon
-        className={`w-4 h-4 shrink-0 ${pulse ? 'soc-critical' : ''}`}
+        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${pulse ? 'soc-critical' : ''}`}
         style={{ color }}
       />
 
       {/* SOC Label */}
       <span
-        className="text-hud-md font-mono font-bold tabular-nums"
+        className="text-xs sm:text-hud-md font-mono font-bold tabular-nums"
         style={{ color }}
       >
         {soc}%
@@ -78,7 +78,7 @@ export default function BatterySocBar({ soc = 100, isDark = false }) {
 
       {/* Bar track */}
       <div
-        className="w-24 h-2 rounded-full overflow-hidden"
+        className="hidden sm:block w-14 md:w-16 h-2 rounded-full overflow-hidden"
         style={{ background: isDark ? '#1a2035' : '#e2e8f0' }}
       >
         <div

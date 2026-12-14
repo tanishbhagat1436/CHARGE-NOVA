@@ -53,10 +53,10 @@ export default function RouteSummary({
 
   return (
     <div
-      className="fixed top-20 right-4 font-sans max-w-xs w-80 animate-fade-up"
+      className="fixed top-16 md:top-20 left-3 right-3 md:left-auto md:right-4 font-sans md:max-w-xs md:w-80 animate-fade-up"
       style={{ zIndex: 9990 }}
     >
-      <div className={`rounded-2xl overflow-hidden flex flex-col max-h-[calc(100vh-110px)] ${panel}`}>
+      <div className={`rounded-2xl overflow-hidden flex flex-col max-h-[52vh] md:max-h-[calc(100vh-110px)] ${panel}`}>
 
         {/* ── Header ── */}
         <div className={`p-3 flex items-center justify-between ${header}`}>

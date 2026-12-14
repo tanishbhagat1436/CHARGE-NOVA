@@ -1,7 +1,15 @@
 import React from 'react';
 import { Activity, X, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
-export default function TrafficLegend({ totalDelayMins, showTraffic, setShowTraffic, onClose, isDark = false }) {
+export default function TrafficLegend({
+  totalDelayMins,
+  showTraffic,
+  setShowTraffic,
+  isLiveTraffic = false,
+  authError = false,
+  onClose,
+  isDark = false
+}) {
   const container = isDark
     ? 'bg-[#111827]/95 border-[rgba(34,211,238,0.2)] text-[#e2e8f0] backdrop-blur-md shadow-card-lg'
     : 'bg-white border-surface-border text-ink shadow-card-lg';
@@ -14,7 +22,7 @@ export default function TrafficLegend({ totalDelayMins, showTraffic, setShowTraf
 
   return (
     <div 
-      className="fixed top-20 right-4 font-sans max-w-xs w-72 animate-slide-down"
+      className="fixed top-16 md:top-20 left-3 right-3 md:left-auto md:right-4 font-sans md:max-w-xs md:w-72 animate-slide-down"
       style={{ zIndex: 9990 }}
     >
       <div className={`border rounded-2xl p-3.5 space-y-2.5 ${container}`}>
@@ -26,8 +34,19 @@ export default function TrafficLegend({ totalDelayMins, showTraffic, setShowTraf
               <Activity className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h3 className="text-xs font-bold">Traffic Flow</h3>
-              <p className={`text-[9px] ${labelMuted}`}>Live Highway Conditions</p>
+              <h3 className="text-xs font-bold flex items-center gap-1.5">
+                <span>Traffic Flow</span>
+                <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
+                  isLiveTraffic
+                    ? 'bg-success/15 text-success'
+                    : 'bg-warning/15 text-warning'
+                }`}>
+                  {isLiveTraffic ? 'TomTom Live' : 'Estimated'}
+                </span>
+              </h3>
+              <p className={`text-[9px] ${labelMuted}`}>
+                {isLiveTraffic ? 'Real-Time TomTom Highway Conditions' : 'Add valid TomTom API key for live flow'}
+              </p>
             </div>
           </div>
 
@@ -54,6 +73,26 @@ export default function TrafficLegend({ totalDelayMins, showTraffic, setShowTraf
             </span>
           )}
         </div>
+
+        {/* Overlay Toggle */}
+        {typeof setShowTraffic === 'function' && (
+          <button
+            type="button"
+            onClick={() => setShowTraffic(!showTraffic)}
+            className={`w-full py-1.5 px-2.5 rounded-xl border text-[11px] font-semibold flex items-center justify-between transition-colors cursor-pointer ${subtle}`}
+          >
+            <span>Show Traffic Overlay on Map</span>
+            <span className={`font-bold ${showTraffic ? 'text-primary' : labelMuted}`}>
+              {showTraffic ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        )}
+
+        {!isLiveTraffic && authError && (
+          <div className="text-[10px] text-warning bg-warning/10 border border-warning/20 rounded-xl p-2 leading-snug">
+            TomTom API returned unauthorized/unconfigured. Showing estimated corridor flow until a valid TomTom key is set.
+          </div>
+        )}
 
         {/* Color Legend */}
         <div className="grid grid-cols-2 gap-1.5 text-[10px] font-semibold">

@@ -74,8 +74,8 @@ export default function NavigationBanner({
 
   return (
     <div
-      className="fixed top-20 left-4 md:left-[420px] max-w-sm w-auto font-sans animate-slide-down"
-      style={{ zIndex: 9990 }}
+      className="absolute top-16 md:top-20 left-3 right-3 sm:right-auto sm:left-4 sm:max-w-md font-sans animate-slide-down"
+      style={{ zIndex: 9985 }}
     >
       <div className={`rounded-2xl p-3 flex items-center space-x-3 ${wrap}`}>
 
@@ -85,13 +85,13 @@ export default function NavigationBanner({
         </div>
 
         {/* Instruction text */}
-        <div className="truncate pr-1 flex-1 min-w-0">
+        <div className="pr-1 flex-1 min-w-0">
           <div className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${labelColor}`}>
             <span>{nextStepDistanceKm > 0 ? `In ${nextStepDistanceKm} km` : 'Now'}</span>
             <span>·</span>
-            <span className={`truncate max-w-[120px] ${streetColor}`}>{currentStep.streetName}</span>
+            <span className={`truncate max-w-[160px] ${streetColor}`}>{currentStep.streetName}</span>
           </div>
-          <h2 className="text-xs font-bold truncate leading-snug mt-0.5">
+          <h2 className="text-xs font-bold leading-snug line-clamp-2 mt-0.5">
             {currentStep.instruction}
           </h2>
         </div>

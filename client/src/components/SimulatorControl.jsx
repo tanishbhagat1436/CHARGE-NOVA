@@ -65,13 +65,13 @@ export default function SimulatorControl({
 
   return (
     <div
-      className="fixed bottom-3 md:bottom-6 left-1/2 -translate-x-1/2 font-sans max-w-xl w-[calc(100%-20px)] sm:w-full px-2 sm:px-4 animate-fade-up"
+      className="absolute bottom-2.5 md:bottom-5 left-1/2 -translate-x-1/2 font-sans max-w-lg w-[calc(100%-16px)] sm:w-full px-0.5 sm:px-3 animate-fade-up"
       style={{ zIndex: 9990 }}
     >
-      <div className={`p-3 md:p-3.5 rounded-2xl space-y-2.5 shadow-card-lg ${surface}`}>
+      <div className={`p-2.5 md:p-3.5 rounded-2xl space-y-2 md:space-y-2.5 shadow-card-lg ${surface}`}>
 
         {/* ── Top bar: title + mode pill + action ── */}
-        <div className="flex items-center justify-between border-b pb-2.5 gap-2"
+        <div className="flex items-center justify-between border-b pb-2 md:pb-2.5 gap-2"
           style={{ borderColor: isDark ? 'rgba(34,211,238,0.1)' : '#e2e8f0' }}
         >
           <div className="flex items-center space-x-2.5 min-w-0">
@@ -214,34 +214,34 @@ export default function SimulatorControl({
         )}
 
         {/* ── Live metrics grid ── */}
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
 
           {/* Speed */}
-          <div className={`p-2 rounded-xl border ${metricTile}`}>
+          <div className={`p-1.5 sm:p-2 rounded-xl border ${metricTile}`}>
             <div className={`text-[9px] font-bold uppercase flex items-center justify-center gap-1 ${metricLabel}`}>
               <Gauge className="w-3 h-3 text-success" /> Speed
             </div>
-            <div className="text-base font-bold text-success font-mono mt-0.5">
+            <div className="text-sm sm:text-base font-bold text-success font-mono mt-0.5">
               {liveSpeed} <span className={`text-[9px] font-normal ${metricLabel}`}>km/h</span>
             </div>
           </div>
 
           {/* Distance */}
-          <div className={`p-2 rounded-xl border ${metricTile}`}>
+          <div className={`p-1.5 sm:p-2 rounded-xl border ${metricTile}`}>
             <div className={`text-[9px] font-bold uppercase flex items-center justify-center gap-1 ${metricLabel}`}>
               <Compass className="w-3 h-3 text-primary" /> Distance
             </div>
-            <div className="text-base font-bold text-primary font-mono mt-0.5">
+            <div className="text-sm sm:text-base font-bold text-primary font-mono mt-0.5 truncate">
               {currentDistance} <span className={`text-[9px] font-normal ${metricLabel}`}>/ {totalDistance} km</span>
             </div>
           </div>
 
           {/* Battery SOC */}
-          <div className={`p-2 rounded-xl border ${metricTile}`}>
+          <div className={`p-1.5 sm:p-2 rounded-xl border ${metricTile}`}>
             <div className={`text-[9px] font-bold uppercase flex items-center justify-center gap-1 ${metricLabel}`}>
               <BatteryCharging className="w-3 h-3" style={{ color: socColor }} /> SOC
             </div>
-            <div className="text-base font-bold font-mono mt-0.5" style={{ color: socColor }}>
+            <div className="text-sm sm:text-base font-bold font-mono mt-0.5" style={{ color: socColor }}>
               {currentSoc}%
             </div>
           </div>
@@ -250,17 +250,19 @@ export default function SimulatorControl({
 
         {/* ── Progress bar + next stop ── */}
         <div className="space-y-1 pt-0.5">
-          <div className="flex items-center justify-between text-[10px]">
-            <span className={`font-semibold ${isDark ? 'text-[#e2e8f0]' : 'text-ink'}`}>
+          <div className="flex items-center justify-between gap-2 text-[10px]">
+            <span className={`font-semibold shrink-0 ${isDark ? 'text-[#e2e8f0]' : 'text-ink'}`}>
               {progressPercent}% Completed
             </span>
             {nextStop ? (
-              <span className="flex items-center gap-1 font-medium text-success">
-                <Zap className="w-3 h-3 fill-current" />
-                <span>Next: {nextStop.name.split(',')[0]} (Km {nextStop.distanceFromStartKm})</span>
+              <span className="flex items-center gap-1 font-medium text-success min-w-0">
+                <Zap className="w-3 h-3 fill-current shrink-0" />
+                <span className="truncate max-w-[180px] sm:max-w-[260px]">
+                  Next: {nextStop.name.split(',')[0]} (Km {nextStop.distanceFromStartKm})
+                </span>
               </span>
             ) : (
-              <span className={metricLabel}>Destination Approaching</span>
+              <span className={`truncate ${metricLabel}`}>Destination Approaching</span>
             )}
           </div>
           <div className="w-full rounded-full h-1.5 overflow-hidden" style={{

@@ -161,6 +161,8 @@ export default function InputPanel({
   setSelectedNetwork,
   isDark = false,
   onCloseMobilePlan,
+  isCollapsed: controlledCollapsed,
+  setIsCollapsed: setControlledCollapsed,
 }) {
   const toast = useToast();
   const [sourceQuery, setSourceQuery] = useState(sourceLocation?.displayName || 'New Delhi');
@@ -173,7 +175,9 @@ export default function InputPanel({
 
   const [savedTrips, setSavedTrips] = useState([]);
   const [showSavedTrips, setShowSavedTrips] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [localCollapsed, setLocalCollapsed] = useState(false);
+  const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : localCollapsed;
+  const setIsCollapsed = setControlledCollapsed || setLocalCollapsed;
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   // Live Highway Weather State
@@ -331,48 +335,31 @@ export default function InputPanel({
     ? 'bg-[#0b0f19] border-[rgba(34,211,238,0.15)] text-[#e2e8f0] placeholder-[#64748b] focus:border-primary'
     : 'bg-white border-surface-border text-ink placeholder-ink-tertiary focus:border-primary';
 
-  // Minimal Collapsed Floating Pill Mode
+  // Minimal Collapsed Trigger Button (no destination/origin clutter)
   if (isCollapsed) {
     return (
-      <div 
-        className="fixed top-4 left-4 z-20 font-sans"
+      <div
+        className="fixed top-3 left-3 font-sans"
         style={{ zIndex: 9995 }}
       >
-        <div className={`p-1.5 px-3 rounded-full shadow-card-md flex items-center space-x-2 border backdrop-blur-md ${
-          isDark 
-            ? 'bg-[#0b0f19]/90 border-[rgba(34,211,238,0.2)] text-[#e2e8f0]' 
-            : 'bg-white/95 border-surface-border text-ink'
-        }`}>
-          <div 
-            className="p-1.5 bg-primary text-white rounded-full cursor-pointer shadow-card"
-            onClick={() => setIsCollapsed(false)}
-            title="Expand Route Planner"
-          >
-            <Zap className="w-3.5 h-3.5 fill-current" />
-          </div>
-          <div 
-            className="text-xs font-semibold cursor-pointer max-w-[190px] sm:max-w-xs truncate"
-            onClick={() => setIsCollapsed(false)}
-          >
-            <span className="text-primary">{sourceLocation?.city || 'Origin'}</span>
-            {waypoints?.filter(w => w.location).length > 0 && (
-              <span className="text-warning font-bold mx-1">+{waypoints.filter(w => w.location).length}</span>
-            )}
-            <span className="text-ink-tertiary mx-1">➔</span>
-            <span className="text-success">{destLocation?.city || 'Destination'}</span>
-          </div>
-          <button
-            onClick={() => setIsCollapsed(false)}
-            className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-all border flex items-center gap-0.5 cursor-pointer ${
-              isDark 
-                ? 'bg-[#1a2035] text-[#e2e8f0] border-[rgba(34,211,238,0.15)] hover:bg-[#22d3ee]/10' 
-                : 'bg-surface-subtle text-ink border-surface-border hover:bg-slate-200'
-            }`}
-          >
-            <span>Edit</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(false)}
+          className={`p-1.5 pr-3 rounded-full shadow-card-md flex items-center space-x-2 border backdrop-blur-md cursor-pointer transition-all hover:scale-[1.02] ${
+            isDark
+              ? 'bg-[#0b0f19]/95 border-[rgba(34,211,238,0.2)] text-[#e2e8f0]'
+              : 'bg-white/95 border-surface-border text-ink'
+          }`}
+          title="Open Route Planner"
+        >
+          <img
+            src="/chargenova-logo.svg"
+            alt="Charge Nova"
+            className="w-7 h-7 rounded-lg shadow-card shrink-0"
+          />
+          <span className="text-xs font-bold">Planner</span>
+          <ChevronRight className="w-3.5 h-3.5 text-primary" />
+        </button>
       </div>
     );
   }
@@ -398,14 +385,13 @@ export default function InputPanel({
               <span>Map</span>
             </button>
           )}
-          <div className="flex items-center space-x-2 cursor-pointer" onClick={onReturnToLanding}>
-            <div className="p-2 bg-primary text-white rounded-xl shadow-card font-bold">
-              <Zap className="w-4 h-4 fill-current" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight">Charge Nova</h1>
-              <p className="text-[10px] text-ink-secondary font-medium">EV Highway Directions</p>
-            </div>
+          <div className="flex items-center space-x-2.5 cursor-pointer" onClick={onReturnToLanding}>
+            <img
+              src="/chargenova-logo.svg"
+              alt="Charge Nova Logo"
+              className="w-8 h-8 object-contain rounded-lg shrink-0 shadow-card"
+            />
+            <h1 className="text-base font-bold tracking-tight">Charge Nova</h1>
           </div>
         </div>
         
@@ -540,7 +526,7 @@ export default function InputPanel({
               </span>
               <span className="font-mono text-primary font-bold">{routeData.distanceKm} km</span>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-ink-secondary">
+            <div className={`flex items-center justify-between text-[11px] ${isDark ? 'text-[#cbd5e1]' : 'text-ink-secondary'}`}>
               <span>{tripHours}h {tripMins}m driving • {smartHalts.length} halt{smartHalts.length !== 1 ? 's' : ''}</span>
               {costPreview && <span className="font-semibold text-success">Save ₹{costPreview.savedCostINR}</span>}
             </div>
@@ -703,7 +689,7 @@ export default function InputPanel({
                 }`}
               >
                 <Plus className="w-3 h-3" />
-                <span>+ Add Via Stop ({waypoints ? waypoints.length : 0}/3)</span>
+                <span>Add Via Stop ({waypoints ? waypoints.length : 0}/3)</span>
               </button>
             </div>
           )}
