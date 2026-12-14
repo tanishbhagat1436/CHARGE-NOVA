@@ -115,10 +115,9 @@ export const fetchStationsNearPoint = async (lat, lng, distanceKm = 15, preferre
         verbose: false
       },
       headers: {
-        'User-Agent': 'ChargeNova-EVPlanner/1.0',
         ...(apiKey ? { 'X-API-Key': apiKey } : {})
       },
-      timeout: 2500
+      timeout: 5000
     });
 
     if (response.data && Array.isArray(response.data) && response.data.length > 0) {

@@ -1,14 +1,30 @@
 import axios from 'axios';
 
+const OSRM_MIRRORS = [
+  'https://routing.openstreetmap.de/routed-car/route/v1/driving',
+  'https://router.project-osrm.org/route/v1/driving'
+];
+
+const fetchOsrmFromMirror = async (baseUrl, coordsStr, signal) => {
+  const url = `${baseUrl}/${coordsStr}?overview=full&geometries=geojson&steps=true`;
+  const response = await axios.get(url, { timeout: 20000, signal });
+  if (response.data?.code !== 'Ok' || !response.data?.routes?.length) {
+    throw new Error('No valid highway route found between selected points.');
+  }
+  return response.data;
+};
+
 /**
  * Fetch driving route polyline, turn-by-turn navigation instructions, and distance from OSRM
  * Supports multi-point routes with intermediate waypoints (via stops).
+ * Races resilient OSRM mirrors with an extended timeout for long-distance corridors.
  * @param {[number, number]} startCoords - [lat, lng]
  * @param {[number, number]} endCoords - [lat, lng]
  * @param {Array<[number, number] | {lat: number, lng: number}>} waypoints - Optional intermediate stops
  * @returns {Promise<{coordinates: Array<[number, number]>, distanceKm: number, durationMins: number, steps: Array}>}
  */
 export const getRouteFromOSRM = async (startCoords, endCoords, waypoints = []) => {
+  const controllers = OSRM_MIRRORS.map(() => new AbortController());
   try {
     // Normalize all coordinates into [lat, lng]
     const normalizedWaypoints = (waypoints || []).map(wp => {
@@ -21,15 +37,19 @@ export const getRouteFromOSRM = async (startCoords, endCoords, waypoints = []) =
 
     // OSRM expects coordinates in lng,lat format joined by semicolon
     const coordsStr = allPoints.map(pt => `${pt[1]},${pt[0]}`).join(';');
-    const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson&steps=true`;
 
-    const response = await axios.get(url, { timeout: 6000 });
+    const data = await Promise.any(
+      OSRM_MIRRORS.map((mirror, idx) =>
+        fetchOsrmFromMirror(mirror, coordsStr, controllers[idx].signal).then((res) => {
+          controllers.forEach((ctrl, cIdx) => {
+            if (cIdx !== idx) ctrl.abort();
+          });
+          return res;
+        })
+      )
+    );
 
-    if (response.data.code !== 'Ok' || !response.data.routes || !response.data.routes.length) {
-      throw new Error('No valid highway route found between selected points.');
-    }
-
-    const route = response.data.routes[0];
+    const route = data.routes[0];
     
     // Convert GeoJSON [lng, lat] coordinates to Leaflet [lat, lng]
     const coordinates = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
@@ -48,8 +68,9 @@ export const getRouteFromOSRM = async (startCoords, endCoords, waypoints = []) =
 
     let accumulatedDistKm = 0;
     const navigationSteps = allOsrmSteps.map((step, idx) => {
-      const stepDistKm = Math.round((step.distance / 1000) * 10) / 10;
-      accumulatedDistKm += stepDistKm;
+      const exactStepDistKm = (step.distance || 0) / 1000;
+      const stepDistKm = Math.round(exactStepDistKm * 10) / 10;
+      accumulatedDistKm += exactStepDistKm;
 
       const maneuverType = step.maneuver?.type || 'straight';
       const modifier = step.maneuver?.modifier || '';
@@ -89,7 +110,12 @@ export const getRouteFromOSRM = async (startCoords, endCoords, waypoints = []) =
       steps: navigationSteps
     };
   } catch (error) {
+    controllers.forEach((ctrl) => ctrl.abort());
     console.error('OSRM Routing Service Error:', error);
+    if (error?.name === 'AggregateError') {
+      const firstErr = error.errors?.[0];
+      throw new Error(firstErr?.message || 'Routing servers timed out. Please try again.');
+    }
     throw error;
   }
 };

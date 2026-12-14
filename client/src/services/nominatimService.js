@@ -29,7 +29,7 @@ export const searchLocation = async (query) => {
         limit: 5,
         ...(isIndiaSpecific ? { countrycodes: 'in' } : {})
       },
-      timeout: 4500
+      timeout: 7500
     });
 
     let data = response.data;
@@ -43,7 +43,7 @@ export const searchLocation = async (query) => {
           addressdetails: 1,
           limit: 5
         },
-        timeout: 4500
+        timeout: 7500
       });
       data = fallbackRes.data || [];
     }
@@ -61,8 +61,38 @@ export const searchLocation = async (query) => {
 
     return formatted;
   } catch (error) {
-    console.warn('Nominatim Geocoding notice:', error.message);
-    return [];
+    console.warn('Nominatim Geocoding notice, switching to Photon fallback:', error.message);
+    try {
+      const isIndiaSpecific = !cleanQuery.includes(',') && !cleanQuery.includes('usa') && !cleanQuery.includes('uk') && !cleanQuery.includes('dubai');
+      const photonRes = await axios.get('https://photon.komoot.io/api/', {
+        params: {
+          q: isIndiaSpecific ? `${query}, India` : query,
+          limit: 5
+        },
+        timeout: 6000
+      });
+      const features = photonRes.data?.features || [];
+      const formatted = features.map((f) => {
+        const p = f.properties || {};
+        const coords = f.geometry?.coordinates || [0, 0];
+        const parts = [p.name, p.city || p.county, p.state, p.country].filter(Boolean);
+        return {
+          lat: parseFloat(coords[1]),
+          lng: parseFloat(coords[0]),
+          displayName: parts.join(', '),
+          city: p.city || p.name || p.state || query,
+          state: p.state || ''
+        };
+      });
+      if (formatted.length > 0) {
+        if (geocodeCache.size > 150) geocodeCache.clear();
+        geocodeCache.set(cleanQuery, formatted);
+      }
+      return formatted;
+    } catch (photonErr) {
+      console.warn('Photon fallback notice:', photonErr.message);
+      return [];
+    }
   }
 };
 

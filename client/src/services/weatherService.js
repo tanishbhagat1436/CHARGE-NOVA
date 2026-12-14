@@ -21,7 +21,7 @@ export const fetchLiveWeather = async (lat, lng) => {
   try {
     const response = await axios.get(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true`,
-      { timeout: 3500 }
+      { timeout: 6000 }
     );
 
     if (response.data && response.data.current_weather) {

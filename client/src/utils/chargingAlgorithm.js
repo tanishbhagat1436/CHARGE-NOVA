@@ -1,8 +1,26 @@
-import { calculateDistanceKm, fetchStationsNearPoint } from '../services/openChargeMapService';
+import { fetchStationsNearPoint } from '../services/openChargeMapService.js';
+
+/**
+ * Unrounded Haversine distance (km) so dense polyline segments (20-50m) do not lose distance to rounding.
+ */
+const calculateExactDistanceKm = (lat1, lon1, lat2, lon2) => {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+};
 
 /**
  * Smart EV Charging Halt Optimizer
  * Calculates required charging halts snapped 100% STRICTLY onto the highway polyline coordinates.
+ * Works accurately across both long highway corridors and short inter-city trips.
  */
 export const calculateSmartHalts = async ({
   coordinates,
@@ -23,17 +41,24 @@ export const calculateSmartHalts = async ({
   if (acMode === 'Max AC') climatePenaltyFactor -= 0.12;
   if (ambientTemp > 38) climatePenaltyFactor -= 0.08;
 
-  const effectiveMaxRangeKm = vehicle.range * climatePenaltyFactor;
+  const effectiveMaxRangeKm = Math.max(1, vehicle.range * climatePenaltyFactor);
   const usableBatteryCapKwh = vehicle.battery;
 
   let cumDistance = 0;
-  const pathWithDist = coordinates.map((pt, idx) => {
+  const rawPath = coordinates.map((pt, idx) => {
     if (idx === 0) return { lat: pt[0], lng: pt[1], distFromStart: 0 };
     const prev = coordinates[idx - 1];
-    const segment = calculateDistanceKm(prev[0], prev[1], pt[0], pt[1]);
-    cumDistance += segment;
+    cumDistance += calculateExactDistanceKm(prev[0], prev[1], pt[0], pt[1]);
     return { lat: pt[0], lng: pt[1], distFromStart: cumDistance };
   });
+
+  // Align cumulative polyline distance to OSRM road distance for exact short & long corridor math
+  const effectiveTotalDistanceKm = totalDistanceKm > 0 ? totalDistanceKm : cumDistance;
+  const distanceScale = cumDistance > 0 && effectiveTotalDistanceKm > 0 ? effectiveTotalDistanceKm / cumDistance : 1;
+  const pathWithDist = rawPath.map((pt) => ({
+    ...pt,
+    distFromStart: pt.distFromStart * distanceScale
+  }));
 
   const recommendedStops = [];
   const batteryProfile = [];
@@ -41,6 +66,8 @@ export const calculateSmartHalts = async ({
   let currentDist = 0;
   let remainingRangeKm = currentRangeKm * climatePenaltyFactor;
   const minRangeBufferKm = (minSocBufferPercent / 100) * effectiveMaxRangeKm;
+  // Minimum corridor offset so a low-start stop is never buried at Km 0 under the origin/car marker
+  const minFirstStopOffsetKm = Math.min(8, effectiveTotalDistanceKm * 0.2, Math.max(2, remainingRangeKm * 0.35));
 
   for (let i = 0; i < pathWithDist.length; i++) {
     const point = pathWithDist[i];
@@ -58,8 +85,18 @@ export const calculateSmartHalts = async ({
       lng: point.lng
     });
 
-    // Check if battery reaches reserve threshold
-    if (remainingRangeKm <= minRangeBufferKm && currentDist < totalDistanceKm - 15) {
+    const distanceRemainingToDest = Math.max(0, effectiveTotalDistanceKm - currentDist);
+    const pastFirstStopOffset = recommendedStops.length > 0 || currentDist >= minFirstStopOffsetKm || remainingRangeKm <= 3;
+    const nearDestinationWithEnoughCharge =
+      distanceRemainingToDest <= 3 && remainingRangeKm >= distanceRemainingToDest + 2;
+
+    // Schedule halt whenever reserve threshold is crossed (or range would run dry) before arrival
+    if (
+      pastFirstStopOffset &&
+      !nearDestinationWithEnoughCharge &&
+      distanceRemainingToDest > 0.5 &&
+      (remainingRangeKm <= minRangeBufferKm || remainingRangeKm <= distanceRemainingToDest && distanceRemainingToDest > 3 && remainingRangeKm <= 5)
+    ) {
       const nearby = await fetchStationsNearPoint(point.lat, point.lng, 15, preferredNetwork);
       const selectedStation = nearby[0];
 

@@ -7,17 +7,24 @@ import stationRoutes from './routes/stationRoutes.js';
 import routeRoutes from './routes/routeRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import reservationRoutes from './routes/reservationRoutes.js';
+import trafficRoutes from './routes/trafficRoutes.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware - Allow local network and phone browsers to communicate
+// Middleware - Allow local network and deployed web clients to communicate
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
-// Database Connection
+// Ensure MongoDB connection is ready before handling API requests (serverless-safe)
+app.use('/api', async (req, res, next) => {
+  await connectDB();
+  next();
+});
+
+// Initiate initial database connection
 connectDB();
 
 // API Health Check
@@ -67,7 +74,12 @@ app.use('/api/auth', authRoutes);
 app.use('/api/stations', stationRoutes);
 app.use('/api/routes', routeRoutes);
 app.use('/api/reservations', reservationRoutes);
+app.use('/api/traffic', trafficRoutes);
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`⚡ Charge Nova Server running on port ${PORT} (0.0.0.0)`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`⚡ Charge Nova Server running on port ${PORT} (0.0.0.0)`);
+  });
+}
+
+export default app;
